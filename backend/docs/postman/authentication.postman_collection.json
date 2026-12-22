@@ -1,0 +1,306 @@
+{
+  "info": {
+    "name": "Ezitech Enterprise CRM",
+    "description": "Authentication and organization-scoped CRM workflow requests. Complete login MFA first; Postman retains the HTTP-only auth cookie.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "frontendOrigin", "value": "http://localhost:5173" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "email", "value": "" },
+    { "key": "password", "value": "" },
+    { "key": "otp", "value": "" },
+    { "key": "leadId", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "assigneeId", "value": "" },
+    { "key": "projectManagerId", "value": "" },
+    { "key": "dealId", "value": "" },
+    { "key": "quotationId", "value": "" },
+    { "key": "contractId", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "ticketId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Get CSRF token",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/csrf-token" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data?.csrfToken) pm.collectionVariables.set('csrfToken', body.data.csrfToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login (sends email OTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Verify login MFA",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"otp\":\"{{otp}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/mfa/verify"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CRM workflows (run after MFA)",
+      "item": [
+        {
+          "name": "Create lead",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"name\":\"Demo prospect\",\"company\":\"Example Co\",\"email\":\"prospect@example.com\",\"source\":\"referral\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/leads"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data?.item?._id) pm.collectionVariables.set('leadId', body.data.item._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign lead",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"assignedTo\":\"{{assigneeId}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/leads/{{leadId}}/assign"
+          }
+        },
+        {
+          "name": "Schedule lead follow-up",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"followUpAt\":\"{{followUpAt}}\",\"note\":\"Review proposal\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/leads/{{leadId}}/follow-up"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.variables.set('followUpAt', new Date(Date.now() + 3600000).toISOString());"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Qualify lead",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"qualified\":true,\"note\":\"Requirements confirmed\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/leads/{{leadId}}/qualification"
+          }
+        },
+        {
+          "name": "Convert lead",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" }
+            ],
+            "url": "{{baseUrl}}/crm/leads/{{leadId}}/convert"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data?.item?._id) pm.collectionVariables.set('customerId', body.data.item._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create quotation for converted customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"customer\":\"{{customerId}}\",\"title\":\"CRM services\",\"items\":[{\"description\":\"Implementation\",\"quantity\":2,\"unitPrice\":500}],\"discountPercent\":0,\"taxPercent\":0}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/quotations/workflow"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data?.item?._id) pm.collectionVariables.set('quotationId', body.data.item._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve quotation (Admin or Manager)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"decision\":\"approved\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/quotations/{{quotationId}}/review"
+          }
+        },
+        { "name": "Accept quotation", "request": { "method": "POST", "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Origin", "value": "{{frontendOrigin}}" }], "url": "{{baseUrl}}/crm/quotations/{{quotationId}}/accept" } },
+        {
+          "name": "Create contract from quotation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Origin", "value": "{{frontendOrigin}}" }],
+            "url": "{{baseUrl}}/crm/quotations/{{quotationId}}/contract"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data?.item?._id) pm.collectionVariables.set('contractId', body.data.item._id);"] } }]
+        },
+        {
+          "name": "Create opportunity",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\":\"Demo opportunity\",\"value\":1000,\"probability\":50,\"customer\":\"{{customerId}}\",\"assignedTo\":\"{{assigneeId}}\",\"expectedCloseDate\":\"2030-02-01T00:00:00.000Z\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/deals"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data?.item?._id) pm.collectionVariables.set('dealId', body.data.item._id);"] } }]
+        },
+        { "name": "Mark deal won", "request": { "method": "POST", "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Origin", "value": "{{frontendOrigin}}" }], "url": "{{baseUrl}}/crm/deals/{{dealId}}/won" } },
+        {
+          "name": "Project handover",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"projectManager\":\"{{projectManagerId}}\",\"teamMembers\":[\"{{assigneeId}}\"]}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/deals/{{dealId}}/project-handover"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data?.item?._id) pm.collectionVariables.set('projectId', body.data.item._id);"] } }]
+        },
+        {
+          "name": "Add project milestone",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\":\"Discovery complete\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/projects/{{projectId}}/milestones"
+          }
+        },
+        {
+          "name": "Record payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"customer\":\"{{customerId}}\",\"deal\":\"{{dealId}}\",\"amount\":1000,\"method\":\"bank_transfer\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/payments"
+          }
+        },
+        {
+          "name": "Create support ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"subject\":\"Demo support request\",\"description\":\"Account setup help\",\"customer\":\"{{customerId}}\",\"assignedTo\":\"{{assigneeId}}\",\"priority\":\"normal\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/crm/tickets"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data?.item?._id) pm.collectionVariables.set('ticketId', body.data.item._id);"] } }]
+        },
+        { "name": "Notification history", "request": { "method": "GET", "url": "{{baseUrl}}/crm/notifications" } },
+        { "name": "Dashboard analytics", "request": { "method": "GET", "url": "{{baseUrl}}/crm/dashboard/analytics?range=30d" } },
+        { "name": "Preview leads report", "request": { "method": "GET", "url": "{{baseUrl}}/crm/reports/leads/json?startDate=2000-01-01&endDate=2099-12-31" } },
+        { "name": "Download sales CSV", "request": { "method": "GET", "url": "{{baseUrl}}/crm/reports/sales/csv?startDate=2000-01-01&endDate=2099-12-31" } },
+        {
+          "name": "Logout after CRM workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{frontendOrigin}}" }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ]
+}

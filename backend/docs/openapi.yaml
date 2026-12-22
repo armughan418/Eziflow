@@ -1,0 +1,1001 @@
+openapi: 3.1.0
+info:
+  title: Ezitech Enterprise CRM API
+  version: 2.0.0
+  description: MongoDB-backed email OTP authentication with one 24-hour HTTP-only JWT cookie.
+servers:
+  - url: http://localhost:5000/api/v1
+security:
+  - authCookie: []
+tags:
+  - name: Authentication
+  - name: Employees
+  - name: CRM
+  - name: CRM workflows
+  - name: Notifications
+  - name: Reporting
+paths:
+  /auth/csrf-token:
+    get:
+      tags: [Authentication]
+      security: []
+      responses:
+        "200": { description: Signed CSRF token and cookie. }
+  /auth/login:
+    post:
+      tags: [Authentication]
+      security: [{ csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { description: Password accepted and email OTP sent; no login JWT is issued yet. }
+        "401": { description: Invalid credentials. }
+        "403": { description: Origin or CSRF validation failed. }
+  /auth/mfa/verify:
+    post:
+      tags: [Authentication]
+      security: [{ csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otp]
+              properties:
+                otp: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "200": { description: OTP accepted; one 24-hour HTTP-only auth cookie is issued. }
+        "400": { description: OTP is incorrect or attempts are exhausted. }
+        "410": { description: OTP challenge expired. }
+  /auth/mfa/resend:
+    post:
+      tags: [Authentication]
+      security: [{ csrfHeader: [] }]
+      responses:
+        "200": { description: A replacement email OTP was sent. }
+        "429": { description: Resend cooldown or request rate limit is active. }
+  /auth/me:
+    get:
+      tags: [Authentication]
+      responses:
+        "200": { description: Current sanitized employee profile. }
+        "401": { description: Missing, expired, or revoked session. }
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      responses:
+        "200": { description: Current MongoDB session revoked and auth cookie cleared. }
+  /auth/logout-all:
+    post:
+      tags: [Authentication]
+      responses:
+        "200": { description: Every active session for the current employee revoked. }
+  /auth/logout-others:
+    post:
+      tags: [Authentication]
+      responses:
+        "200": { description: Other sessions revoked; current session remains active. }
+  /auth/invite:
+    post:
+      tags: [Employees]
+      responses:
+        "201": { description: Invitation sent by an administrator. }
+        "403": { description: Administrator access required. }
+  /auth/accept-invitation:
+    post:
+      tags: [Employees]
+      security: [{ csrfHeader: [] }]
+      responses:
+        "201": { description: Account created and verification email sent. }
+  /auth/verify-email:
+    post:
+      tags: [Authentication]
+      security: [{ csrfHeader: [] }]
+      responses:
+        "200": { description: Email address verified. }
+  /auth/resend-verification:
+    post:
+      tags: [Authentication]
+      security: [{ csrfHeader: [] }]
+      responses:
+        "200": { description: Generic response to prevent account enumeration. }
+  /auth/forgot-password:
+    post:
+      tags: [Authentication]
+      security: [{ csrfHeader: [] }]
+      responses:
+        "200": { description: Generic response; reset instructions are emailed when applicable. }
+  /auth/reset-password:
+    post:
+      tags: [Authentication]
+      security: [{ csrfHeader: [] }]
+      responses:
+        "200": { description: Password changed and all active sessions revoked. }
+  /auth/change-password:
+    patch:
+      tags: [Authentication]
+      responses:
+        "200": { description: Password changed and other sessions revoked. }
+  /auth/sessions:
+    get:
+      tags: [Authentication]
+      responses:
+        "200": { description: Current employee's active sessions and device details. }
+  /auth/sessions/{sessionId}:
+    delete:
+      tags: [Authentication]
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      responses:
+        "200": { description: Session revoked. }
+        "403": { description: Session belongs to another employee. }
+  /auth/security-logs:
+    get:
+      tags: [Authentication]
+      responses:
+        "200": { description: Organization-scoped security history; administrator only. }
+  /users:
+    get:
+      tags: [Employees]
+      responses:
+        "200": { description: Organization employee list; administrator only. }
+  /users/roles:
+    get:
+      tags: [Employees]
+      responses:
+        "200": { description: Role definitions and permission grants; administrator only. }
+  /users/{id}:
+    get:
+      tags: [Employees]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Sanitized organization employee record. }
+  /users/{id}/role:
+    patch:
+      tags: [Employees]
+      responses:
+        "200": { description: Employee role changed and sessions revoked. }
+  /users/{id}/status:
+    patch:
+      tags: [Employees]
+      responses:
+        "200": { description: Employee status changed; inactive sessions are revoked. }
+  /settings:
+    get:
+      tags: [Employees]
+      responses:
+        "200": { description: Current user's profile and notification preferences plus organization settings. }
+        "401": { description: Authentication required. }
+  /settings/profile:
+    patch:
+      tags: [Employees]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName]
+              properties:
+                firstName: { type: string, maxLength: 80 }
+                lastName: { type: string, maxLength: 80 }
+                phone: { type: string, maxLength: 40 }
+      responses:
+        "200": { description: Current employee profile updated. }
+  /settings/notifications:
+    patch:
+      tags: [Employees]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assignments, reminders, approvals, activity]
+              properties:
+                assignments: { type: boolean }
+                reminders: { type: boolean }
+                approvals: { type: boolean }
+                activity: { type: boolean }
+      responses:
+        "200": { description: In-app preferences saved and applied to future notifications. }
+  /settings/organization:
+    patch:
+      tags: [Employees]
+      description: Administrator-only organization profile and default currency update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name: { type: string, maxLength: 120 }
+                email: { type: string, format: email, maxLength: 254 }
+                phone: { type: string, maxLength: 40 }
+                address: { type: string, maxLength: 500 }
+                defaultCurrency: { type: string, pattern: "^[A-Z]{3}$" }
+      responses:
+        "200": { description: Organization settings updated. }
+        "403": { description: Administrator access required. }
+  /crm/search:
+    get:
+      tags: [CRM]
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, minLength: 2, maxLength: 80 }
+      responses:
+        "200": { description: Matching CRM records filtered by organization, role and assignment scope. }
+        "403": { description: No searchable CRM permission. }
+  /crm/leads/{id}/qualification:
+    post:
+      tags: [CRM workflows]
+      summary: Qualify or disqualify an organization lead
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [qualified]
+              properties:
+                qualified: { type: boolean }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "200": { description: Lead status and history updated. }
+        "400": { description: A disqualification reason is required. }
+        "409": { description: Lead is already converted. }
+  /crm/leads/{id}/convert:
+    post:
+      tags: [CRM workflows]
+      summary: Convert a qualified lead to one customer record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Customer created with source lead reference. }
+        "409": { description: Lead is not qualified or was already converted. }
+  /crm/quotations/workflow:
+    post:
+      tags: [CRM workflows]
+      summary: Create a server-calculated quotation with line items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer, title, items]
+              properties:
+                customer: { type: string }
+                title: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [description, quantity, unitPrice]
+                    properties:
+                      description: { type: string }
+                      quantity: { type: number, exclusiveMinimum: 0 }
+                      unitPrice: { type: number, minimum: 0 }
+                discountPercent: { type: number, minimum: 0, maximum: 100 }
+                taxPercent: { type: number, minimum: 0, maximum: 100 }
+      responses:
+        "201": { description: Quotation saved with calculated totals and approval state. }
+  /crm/quotations/{id}/review:
+    post:
+      tags: [CRM workflows]
+      summary: Approve or reject a pending quotation
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Review decision saved and creator notified. }
+        "403": { description: Approval permission required. }
+  /crm/quotations/{id}/pdf:
+    get:
+      tags: [CRM workflows]
+      summary: Download a branded quotation PDF
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: PDF document.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+  /crm/notifications:
+    get:
+      tags: [Notifications]
+      summary: Read the current employee's notification history and unread count
+      responses:
+        "200": { description: User- and organization-scoped notifications. }
+  /crm/notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a notification as read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Notification marked as read. }
+  /crm/reports/{type}/{format}:
+    get:
+      tags: [Reporting]
+      summary: Preview or download a date-filtered CRM report
+      parameters:
+        - in: path
+          name: type
+          required: true
+          schema: { type: string, enum: [sales, leads, revenue, contracts, customers, tickets, team] }
+        - in: path
+          name: format
+          required: true
+          schema: { type: string, enum: [json, csv, xlsx, pdf] }
+        - in: query
+          name: startDate
+          schema: { type: string, format: date }
+        - in: query
+          name: endDate
+          schema: { type: string, format: date }
+      responses:
+        "200": { description: Report preview or downloadable file. }
+  /crm/{resource}:
+    parameters:
+      - in: path
+        name: resource
+        required: true
+        schema: { type: string, enum: [leads, customers, deals, quotations, contracts, projects, tickets, communications] }
+    get:
+      tags: [CRM]
+      summary: Search and list organization CRM records
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+      responses:
+        "200": { description: Paginated records filtered by organization and caller permissions. }
+        "403": { description: Caller does not have permission for this resource. }
+    post:
+      tags: [CRM]
+      summary: Create an organization CRM record
+      security: [{ authCookie: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "201": { description: Validated CRM record created in the caller's organization. }
+  /crm/{resource}/{id}:
+    parameters:
+      - in: path
+        name: resource
+        required: true
+        schema: { type: string, enum: [leads, customers, deals, quotations, contracts, projects, tickets, communications] }
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+    get:
+      tags: [CRM]
+      summary: Read one organization CRM record
+      responses:
+        "200": { description: Record returned only when visible to the caller. }
+        "404": { description: Record does not exist in the caller's organization. }
+    patch:
+      tags: [CRM]
+      summary: Update an organization CRM record
+      security: [{ authCookie: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Validated CRM record updated. }
+    delete:
+      tags: [CRM]
+      summary: Archive a CRM record (soft delete)
+      security: [{ authCookie: [], csrfHeader: [] }]
+      responses:
+        "200": { description: Record archived with archivedAt; it is excluded from normal lists. }
+  /crm/employees/assignable:
+    get:
+      tags: [CRM workflows]
+      summary: List organization employees allowed for CRM assignment
+      responses:
+        "200": { description: Assignable active employees, filtered by role and organization. }
+  /crm/leads/{id}/assign:
+    post:
+      tags: [CRM workflows]
+      summary: Assign a lead to an existing organization employee
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assignedTo]
+              properties:
+                assignedTo: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      responses:
+        "200": { description: Assignment saved and assignee notified. }
+  /crm/leads/{id}/follow-up:
+    post:
+      tags: [CRM workflows]
+      summary: Schedule a lead follow-up
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [followUpAt]
+              properties:
+                followUpAt: { type: string, format: date-time }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "200": { description: Follow-up date saved and reminder scheduled. }
+  /crm/customers/{id}/contacts:
+    put:
+      tags: [CRM workflows]
+      summary: Replace a customer's contact-person list
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contacts]
+              properties:
+                contacts:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      title: { type: string }
+                      email: { type: string, format: email }
+                      phone: { type: string }
+                      isPrimary: { type: boolean }
+      responses:
+        "200": { description: Customer contact persons updated. }
+  /crm/customers/{id}/related:
+    get:
+      tags: [CRM workflows]
+      summary: Read customer contacts, purchase history, communications and related CRM records
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Organization- and permission-scoped customer details. }
+  /crm/customers/{id}/documents:
+    post:
+      tags: [CRM workflows]
+      summary: Upload a protected customer document
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document: { type: string, format: binary }
+      responses:
+        "201": { description: Document metadata stored; requires configured Cloudinary credentials. }
+        "503": { description: Protected document storage is not configured. }
+  /crm/customers/{id}/documents/{documentId}:
+    get:
+      tags: [CRM workflows]
+      summary: Get a short-lived URL for a protected customer document
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: documentId
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Signed document URL. }
+  /crm/{resource}/{id}/timeline:
+    get:
+      tags: [CRM workflows]
+      summary: Read customer or lead activity timeline
+      parameters:
+        - in: path
+          name: resource
+          required: true
+          schema: { type: string, enum: [customers, leads] }
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Organization-scoped communication and activity history. }
+  /crm/deals/{id}/stage:
+    patch:
+      tags: [CRM workflows]
+      summary: Update an opportunity stage, probability or lost reason
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stage: { type: string, enum: [prospecting, qualification, proposal, negotiation, won, lost] }
+                probability: { type: integer, minimum: 0, maximum: 100 }
+                lostReason: { type: string }
+      responses:
+        "200": { description: Opportunity stage saved; lost stage requires a reason. }
+  /crm/deals/{id}/won:
+    post:
+      tags: [CRM workflows]
+      summary: Mark an opportunity as won
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Opportunity marked won. }
+  /crm/deals/{id}/project-handover:
+    post:
+      tags: [CRM workflows]
+      summary: Convert a won deal into one project and assign a project manager
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectManager]
+              properties:
+                projectManager: { type: string }
+                teamMembers: { type: array, items: { type: string } }
+      responses:
+        "201": { description: Project created with deal/customer references and transferred document references. }
+        "409": { description: Deal is not won or already has a project. }
+  /crm/quotations/{id}/workflow:
+    patch:
+      tags: [CRM workflows]
+      summary: Edit quotation items and save a version snapshot
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items: { type: array, items: { type: object, additionalProperties: true } }
+                discountPercent: { type: number, minimum: 0, maximum: 100 }
+                taxPercent: { type: number, minimum: 0, maximum: 100 }
+      responses:
+        "200": { description: Server-calculated totals and quotation version history updated. }
+  /crm/quotations/{id}/email:
+    post:
+      tags: [CRM workflows]
+      summary: Email a quotation and persist delivery status
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                to: { type: string, format: email }
+                message: { type: string }
+      responses:
+        "200": { description: Email sent and delivery result logged. }
+        "503": { description: SMTP credentials are missing or delivery failed. }
+  /crm/quotations/{id}/accept:
+    post:
+      tags: [CRM workflows]
+      summary: Mark an approved quotation as accepted
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Quotation acceptance recorded. }
+  /crm/quotations/{id}/contract:
+    post:
+      tags: [CRM workflows]
+      summary: Create a contract from an accepted quotation
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Contract created with a unique contract number. }
+  /crm/contracts/templates:
+    get:
+      tags: [CRM workflows]
+      summary: List active organization contract templates
+      responses:
+        "200": { description: Organization-specific template list. }
+    post:
+      tags: [CRM workflows]
+      summary: Create a contract template
+      security: [{ authCookie: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, body]
+              properties:
+                name: { type: string }
+                body: { type: string }
+      responses:
+        "201": { description: Template created for the authenticated organization. }
+  /crm/contracts/templates/{id}:
+    patch:
+      tags: [CRM workflows]
+      summary: Edit or deactivate an organization contract template
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Template updated. }
+  /crm/contracts/{id}/pdf:
+    get:
+      tags: [CRM workflows]
+      summary: Download a contract PDF rendered from the active template
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Generated contract PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+  /crm/contracts/{id}/documents:
+    post:
+      tags: [CRM workflows]
+      summary: Upload a signed contract document
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document: { type: string, format: binary }
+                signed: { type: boolean }
+      responses:
+        "201": { description: Protected contract document metadata stored. }
+  /crm/contracts/{id}/documents/{documentId}:
+    get:
+      tags: [CRM workflows]
+      summary: Get a short-lived URL for a protected contract document
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: documentId
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Signed document URL. }
+  /crm/contracts/{id}/renew:
+    post:
+      tags: [CRM workflows]
+      summary: Renew a contract with updated date range and value
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+                value: { type: number, minimum: 0 }
+      responses:
+        "201": { description: Renewal contract created and linked to its predecessor. }
+  /crm/projects/{id}/milestones:
+    post:
+      tags: [CRM workflows]
+      summary: Add a project milestone
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                dueDate: { type: string, format: date-time }
+      responses:
+        "200": { description: Milestone added and project progress recalculated. }
+  /crm/projects/{id}/milestones/{milestoneId}:
+    patch:
+      tags: [CRM workflows]
+      summary: Update milestone status and recalculate project progress
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: milestoneId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [pending, in_progress, completed, blocked] }
+                dueDate: { type: string, format: date-time }
+      responses:
+        "200": { description: Milestone updated and project progress recalculated. }
+  /crm/tickets/{id}/assign:
+    post:
+      tags: [CRM workflows]
+      summary: Assign a support ticket to an organization employee
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assignedTo]
+              properties:
+                assignedTo: { type: string }
+      responses:
+        "200": { description: Ticket assigned and notification created. }
+  /crm/tickets/{id}/comments:
+    post:
+      tags: [CRM workflows]
+      summary: Add a support ticket comment
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, maxLength: 3000 }
+      responses:
+        "200": { description: Comment appended to ticket history. }
+  /crm/tickets/{id}/resolution:
+    patch:
+      tags: [CRM workflows]
+      summary: Update ticket state, resolution note and resolution history
+      security: [{ authCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [open, pending, resolved, closed] }
+                resolutionNote: { type: string, maxLength: 3000 }
+      responses:
+        "200": { description: Ticket updated and resolution history recorded. }
+  /crm/payments:
+    post:
+      tags: [CRM workflows]
+      summary: Record a customer payment and update purchase history
+      security: [{ authCookie: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer, amount, method]
+              properties:
+                customer: { type: string }
+                deal: { type: string }
+                amount: { type: number, exclusiveMinimum: 0 }
+                currency: { type: string }
+                method: { type: string }
+      responses:
+        "201": { description: Payment persisted and customer purchase history updated. }
+  /crm/communications/workflow:
+    post:
+      tags: [CRM workflows]
+      summary: Record or schedule an email, meeting, call or internal note
+      security: [{ authCookie: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, subject]
+              properties:
+                type: { type: string, enum: [email, meeting, call, note] }
+                subject: { type: string }
+                message: { type: string }
+                customer: { type: string }
+                lead: { type: string }
+                scheduledAt: { type: string, format: date-time }
+      responses:
+        "201": { description: Communication activity persisted; email type requires configured SMTP. }
+  /crm/dashboard/summary:
+    get:
+      tags: [CRM]
+      summary: Get real CRM dashboard counts and recent activity
+      responses:
+        "200": { description: Organization- and role-scoped dashboard summary. }
+  /crm/dashboard/analytics:
+    get:
+      tags: [CRM]
+      summary: Get revenue, funnel, forecast, team and acquisition analytics
+      parameters:
+        - in: query
+          name: range
+          schema: { type: string, enum: [7d, 30d, 90d], default: 30d }
+      responses:
+        "200": { description: Analytics calculated from current non-archived MongoDB records. }
+components:
+  securitySchemes:
+    authCookie:
+      type: apiKey
+      in: cookie
+      name: authToken
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
