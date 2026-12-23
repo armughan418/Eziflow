@@ -45,31 +45,35 @@ function EmployeeActions({ employee, onSelectRole, onSelectStatus }) {
 
   return (
     <Dropdown label={`Actions for ${employee.firstName} ${employee.lastName}`}>
-      <div className="px-2.5 py-2">
-        <label htmlFor={`role-${employee._id}`} className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-secondary">Change role</label>
-        <select
-          id={`role-${employee._id}`}
-          value={employee.role}
-          onChange={(event) => {
-            if (event.target.value === employee.role) return;
-            event.currentTarget.closest("details").open = false;
-            onSelectRole(event.target.value);
-          }}
-          className="h-9 w-full rounded-md border border-border bg-white px-2 text-xs text-heading outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-        >
-          {roles.map((role) => <option key={role} value={role}>{formatRole(role)}</option>)}
-        </select>
-      </div>
-      <button
-        type="button"
-        className={`${menuButton} ${nextStatus === "inactive" ? "text-danger hover:bg-red-50" : "text-success hover:bg-green-50"}`}
-        onClick={(event) => {
-          event.currentTarget.closest("details").open = false;
-          onSelectStatus(nextStatus);
-        }}
-      >
-        {nextStatus === "inactive" ? "Deactivate account" : "Reactivate account"}
-      </button>
+      {(closeMenu) => (
+        <>
+          <div className="px-2.5 py-2">
+            <label htmlFor={`role-${employee._id}`} className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-secondary">Change role</label>
+            <select
+              id={`role-${employee._id}`}
+              value={employee.role}
+              onChange={(event) => {
+                if (event.target.value === employee.role) return;
+                closeMenu();
+                onSelectRole(event.target.value);
+              }}
+              className="h-9 w-full rounded-md border border-border bg-white px-2 text-xs text-heading outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+            >
+              {roles.map((role) => <option key={role} value={role}>{formatRole(role)}</option>)}
+            </select>
+          </div>
+          <button
+            type="button"
+            className={`${menuButton} ${nextStatus === "inactive" ? "text-danger hover:bg-red-50" : "text-success hover:bg-green-50"}`}
+            onClick={() => {
+              closeMenu();
+              onSelectStatus(nextStatus);
+            }}
+          >
+            {nextStatus === "inactive" ? "Deactivate account" : "Reactivate account"}
+          </button>
+        </>
+      )}
     </Dropdown>
   );
 }

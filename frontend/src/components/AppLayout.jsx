@@ -1,11 +1,10 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
 import {
   BarChart3,
   Bell,
   Building2,
-  ChevronDown,
   ChevronLeft,
   FileSignature,
   FileText,
@@ -139,6 +138,7 @@ export function DashboardLayout() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState("");
   const [searchState, setSearchState] = useState({ open: false, path: "" });
+  const profileMenuRef = useRef(null);
   const searchOpen = searchState.open && searchState.path === location.pathname;
   const deferredSearch = useDeferredValue(workspaceSearch.trim());
   const globalSearch = useQuery({
@@ -189,6 +189,23 @@ export function DashboardLayout() {
     });
     return () => socket.disconnect();
   }, [queryClient, user?._id]);
+  useEffect(() => {
+    function closeProfileMenu(event) {
+      if (event.type === "keydown") {
+        if (event.key !== "Escape" || !profileMenuRef.current?.open) return;
+        profileMenuRef.current?.querySelector("summary")?.focus();
+      }
+      if (event.type === "pointerdown" && profileMenuRef.current?.contains(event.target)) return;
+      if (profileMenuRef.current) profileMenuRef.current.open = false;
+    }
+
+    document.addEventListener("pointerdown", closeProfileMenu);
+    document.addEventListener("keydown", closeProfileMenu);
+    return () => {
+      document.removeEventListener("pointerdown", closeProfileMenu);
+      document.removeEventListener("keydown", closeProfileMenu);
+    };
+  }, []);
   const groups = useMemo(
     () => navigationGroups(can, isAdmin).map((group) => ({
       ...group,
@@ -354,31 +371,26 @@ export function DashboardLayout() {
               </section>
             )}
           </div>
-          <details className="group relative">
-            <summary aria-label="Open profile menu" className="flex cursor-pointer list-none items-center gap-2 rounded-lg py-1 pl-1 pr-1.5 transition hover:bg-slate-50 [&::-webkit-details-marker]:hidden sm:gap-2.5 sm:pr-2">
+          <details ref={profileMenuRef} className="group relative">
+            <summary aria-label="Open profile menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
               <Avatar firstName={user?.firstName} lastName={user?.lastName} size="sm" />
-              <span className="hidden max-w-36 text-left sm:block">
-                <span className="block truncate text-xs font-semibold text-heading">{user?.firstName} {user?.lastName}</span>
-                <span className="mt-0.5 block truncate text-[10px] capitalize text-secondary">{user?.role?.replaceAll("_", " ").toLowerCase()}</span>
-              </span>
-              <ChevronDown size={14} aria-hidden="true" className="hidden text-secondary sm:block" />
             </summary>
             <div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-border bg-white p-2 shadow-xl">
               <div className="border-b border-border px-3 py-2.5">
                 <p className="truncate text-sm font-semibold text-heading">{user?.firstName} {user?.lastName}</p>
                 <p className="mt-1 truncate text-xs text-secondary">{user?.email}</p>
               </div>
-              <Link to="/security" className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-heading transition hover:bg-slate-50">
+              <Link to="/security" onClick={() => { profileMenuRef.current.open = false; }} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-heading transition hover:bg-slate-50">
                 <ShieldCheck size={16} aria-hidden="true" /> Security settings
               </Link>
-              <Link to="/settings" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-heading transition hover:bg-slate-50">
+              <Link to="/settings" onClick={() => { profileMenuRef.current.open = false; }} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-heading transition hover:bg-slate-50">
                 <Settings size={16} aria-hidden="true" /> Profile & workspace settings
               </Link>
-              <Link to="/password" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-heading transition hover:bg-slate-50">
+              <Link to="/password" onClick={() => { profileMenuRef.current.open = false; }} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-heading transition hover:bg-slate-50">
                 <Settings size={16} aria-hidden="true" /> Change password
               </Link>
               <div className="my-1 border-t border-border" />
-              <button type="button" onClick={handleLogout} disabled={logout.isPending} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-danger transition hover:bg-red-50 disabled:opacity-50">
+              <button type="button" onClick={(event) => { profileMenuRef.current.open = false; handleLogout(event); }} disabled={logout.isPending} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-danger transition hover:bg-red-50 disabled:opacity-50">
                 <LogOut size={16} aria-hidden="true" /> {logout.isPending ? "Signing out…" : "Sign out"}
               </button>
             </div>

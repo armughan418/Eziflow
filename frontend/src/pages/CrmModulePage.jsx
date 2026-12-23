@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Archive, ArrowRight, Calendar, Check, Eye, Pencil, Plus, Trash2, UserRound, X } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../api/client";
@@ -11,6 +11,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
+  Dropdown,
   EmptyState,
   ErrorState,
   Input,
@@ -524,18 +525,20 @@ function CrmModuleContent({ module, initialSearch, initialRecord, notificationEr
       key: "actions",
       label: "",
       render: (item) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {renderBusinessActions(item)}
           {!["leads", "quotations"].includes(resource) && <Button variant="secondary" size="sm" onClick={() => openEditRecord(item)}>Edit</Button>}
-          <Button
-            variant="subtle"
-            size="sm"
-            onClick={() => setDeleteItem(item)}
-            className="text-danger"
-            aria-label={`Archive ${item[config.nameField] || "record"}`}
-          >
-            Archive
-          </Button>
+          {resource !== "leads" && (
+            <Button
+              variant="subtle"
+              size="sm"
+              onClick={() => setDeleteItem(item)}
+              className="text-danger"
+              aria-label={`Archive ${item[config.nameField] || "record"}`}
+            >
+              Archive
+            </Button>
+          )}
         </div>
       ),
     },
@@ -682,35 +685,100 @@ function CrmModuleContent({ module, initialSearch, initialRecord, notificationEr
       return <Button size="sm" variant="secondary" onClick={() => setDetailCustomer(item)}>Details</Button>;
     }
     if (resource === "leads") {
+      const canProgress = !["converted", "lost"].includes(item.status);
       return (
-        <div className="flex flex-wrap gap-1">
-          <Button size="sm" variant="secondary" onClick={() => setDetailLead(item)}>Details</Button>
-          <Button size="sm" variant="secondary" onClick={() => {
-            setEditLead(item);
-            setLeadForm({
-              name: item.name || "",
-              company: item.company || "",
-              email: item.email || "",
-              phone: item.phone || "",
-              source: item.source || "manual",
-              value: item.value ?? "",
-              notes: item.notes || "",
-            });
-          }}>Edit</Button>
-          <Select aria-label={`Assign ${item[config.nameField]}`} value={item.assignedTo?._id || ""} onChange={(event) => {
-            if (event.target.value) workflowAction.mutate({ path: `/crm/leads/${item._id}/assign`, payload: { assignedTo: event.target.value } });
-          }}>
-            <option value="">Assign owner</option>
-            {(employees.data || []).map((employee) => <option key={employee._id} value={employee._id}>{employee.firstName} {employee.lastName}</option>)}
-          </Select>
-          {item.status === "qualified" && <Button size="sm" variant="secondary" onClick={() => workflowAction.mutate({ path: `/crm/leads/${item._id}/convert` })}>Convert</Button>}
-          {!["converted", "lost", "qualified"].includes(item.status) && (
-            <>
-            <Button size="sm" variant="secondary" onClick={() => workflowAction.mutate({ path: `/crm/leads/${item._id}/qualification`, payload: { qualified: true } })}>Qualify</Button>
-            <Button size="sm" variant="subtle" className="text-danger" onClick={() => setBusinessDialog({ type: "lead-disqualify", item })}>Disqualify</Button>
-            <Button size="sm" variant="subtle" onClick={() => setBusinessDialog({ type: "lead-follow-up", item })}>Follow-up</Button>
-            </>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-border bg-slate-50 p-1">
+            <Button size="sm" variant="secondary" icon={Eye} title="View lead details" aria-label={`View details for ${item.name}`} onClick={() => setDetailLead(item)} />
+            <Button size="sm" variant="secondary" icon={Pencil} title="Edit lead" aria-label={`Edit ${item.name}`} onClick={() => {
+              setEditLead(item);
+              setLeadForm({
+                name: item.name || "",
+                company: item.company || "",
+                email: item.email || "",
+                phone: item.phone || "",
+                source: item.source || "manual",
+                value: item.value ?? "",
+                notes: item.notes || "",
+              });
+            }} />
+          </div>
+          <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-white px-2.5 shadow-sm">
+            <UserRound size={15} aria-hidden="true" className="shrink-0 text-secondary" />
+            <select
+              aria-label={`Change owner for ${item.name}`}
+              title="Change lead owner"
+              value={item.assignedTo?._id || ""}
+              onChange={(event) => {
+                if (event.target.value) workflowAction.mutate({ path: `/crm/leads/${item._id}/assign`, payload: { assignedTo: event.target.value } });
+              }}
+              className="max-w-36 bg-transparent text-xs font-medium text-heading outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+            >
+              <option value="">Unassigned</option>
+              {(employees.data || []).map((employee) => <option key={employee._id} value={employee._id}>{employee.firstName} {employee.lastName}</option>)}
+            </select>
+          </label>
+          {item.status === "qualified" && (
+            <Button
+              size="sm"
+              icon={ArrowRight}
+              title="Convert this lead to a customer"
+              onClick={() => workflowAction.mutate({ path: `/crm/leads/${item._id}/convert` })}
+            >
+              Convert
+            </Button>
           )}
+          {canProgress && item.status !== "qualified" && (
+            <Button
+              size="sm"
+              icon={Check}
+              title="Mark this lead as qualified"
+              onClick={() => workflowAction.mutate({ path: `/crm/leads/${item._id}/qualification`, payload: { qualified: true } })}
+            >
+              Qualify
+            </Button>
+          )}
+          <Dropdown label={`More actions for ${item.name}`} triggerLabel="More">
+            {(closeMenu) => (
+              <div className="min-w-48 space-y-1">
+                {canProgress && item.status !== "qualified" && (
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-danger transition hover:bg-red-50"
+                    onClick={() => {
+                      closeMenu();
+                      setBusinessDialog({ type: "lead-disqualify", item });
+                    }}
+                  >
+                    <X size={15} aria-hidden="true" /> Disqualify
+                  </button>
+                )}
+                {canProgress && item.status !== "qualified" && (
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-heading transition hover:bg-slate-50"
+                    onClick={() => {
+                      closeMenu();
+                      setBusinessDialog({ type: "lead-follow-up", item });
+                    }}
+                  >
+                    <Calendar size={15} aria-hidden="true" /> Follow-up
+                  </button>
+                )}
+                <div className="my-1 border-t border-border" />
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-danger transition hover:bg-red-50"
+                  onClick={() => {
+                    closeMenu();
+                    setDeleteItem(item);
+                  }}
+                >
+                  <Archive size={15} aria-hidden="true" /> Archive
+                </button>
+              </div>
+            )}
+          </Dropdown>
         </div>
       );
     }
@@ -910,7 +978,7 @@ function CrmModuleContent({ module, initialSearch, initialRecord, notificationEr
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-1">
                     {renderBusinessActions(item)}
-                    <Button variant="subtle" size="sm" onClick={() => setDeleteItem(item)} className="text-danger">Archive</Button>
+                    {resource !== "leads" && <Button variant="subtle" size="sm" onClick={() => setDeleteItem(item)} className="text-danger">Archive</Button>}
                   </div>
                 </article>
               ))}

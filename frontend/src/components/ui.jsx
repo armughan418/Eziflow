@@ -1,5 +1,6 @@
-import { forwardRef, useEffect } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, LoaderCircle, MoreHorizontal, Search, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 
 const buttonStyles = {
@@ -332,13 +333,114 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Confir
   );
 }
 
-export function Dropdown({ label = "Open actions", children }) {
+export function Dropdown({ label = "Open actions", triggerLabel, children }) {
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    setPosition(null);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    let frame;
+    function updatePosition() {
+      const trigger = triggerRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu) return;
+
+      const triggerRect = trigger.getBoundingClientRect();
+      if (triggerRect.bottom < 0 || triggerRect.top > window.innerHeight) {
+        closeMenu();
+        return;
+      }
+
+      const menuRect = menu.getBoundingClientRect();
+      const gap = 8;
+      const edge = 8;
+      const spaceBelow = window.innerHeight - triggerRect.bottom;
+      const spaceAbove = triggerRect.top;
+      const openAbove = spaceBelow < menuRect.height + gap && spaceAbove > spaceBelow;
+      const top = openAbove
+        ? Math.max(edge, triggerRect.top - menuRect.height - gap)
+        : Math.min(window.innerHeight - menuRect.height - edge, triggerRect.bottom + gap);
+      const left = Math.max(
+        edge,
+        Math.min(triggerRect.right - menuRect.width, window.innerWidth - menuRect.width - edge),
+      );
+      setPosition({ top, left });
+    }
+
+    function schedulePositionUpdate() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(updatePosition);
+    }
+
+    function closeOnOutsidePointer(event) {
+      if (triggerRef.current?.contains(event.target) || menuRef.current?.contains(event.target)) return;
+      closeMenu();
+    }
+
+    function closeOnEscape(event) {
+      if (event.key !== "Escape") return;
+      closeMenu();
+      triggerRef.current?.focus();
+    }
+
+    schedulePositionUpdate();
+    window.addEventListener("resize", schedulePositionUpdate);
+    document.addEventListener("scroll", schedulePositionUpdate, true);
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", schedulePositionUpdate);
+      document.removeEventListener("scroll", schedulePositionUpdate, true);
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [closeMenu, open]);
+
   return (
-    <details className="group relative inline-block">
-      <summary aria-label={label} className="flex h-9 w-9 list-none items-center justify-center rounded-lg text-secondary transition hover:bg-slate-100 hover:text-heading [&::-webkit-details-marker]:hidden">
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => {
+          if (open) closeMenu();
+          else {
+            setPosition(null);
+            setOpen(true);
+          }
+        }}
+        className={`flex h-9 items-center justify-center rounded-lg text-secondary transition hover:bg-slate-100 hover:text-heading focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${triggerLabel ? "gap-2 border border-border bg-white px-3 text-xs font-semibold shadow-sm" : "w-9"}`}
+      >
         <MoreHorizontal size={18} aria-hidden="true" />
-      </summary>
-      <div className="absolute right-0 z-20 mt-1 min-w-44 rounded-lg border border-border bg-white p-1.5 shadow-lg">{children}</div>
-    </details>
+        {triggerLabel && <span>{triggerLabel}</span>}
+      </button>
+      {open && createPortal(
+        <div
+          ref={menuRef}
+          role="group"
+          aria-label={label}
+          className="z-[60] max-h-[calc(100vh-1rem)] min-w-44 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-border bg-white p-1.5 shadow-xl"
+          style={{
+            position: "fixed",
+            top: position?.top ?? 0,
+            left: position?.left ?? 0,
+            visibility: position ? "visible" : "hidden",
+          }}
+        >
+          {typeof children === "function" ? children(closeMenu) : children}
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
