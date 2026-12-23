@@ -27,7 +27,7 @@ export function ComingSoonPage() {
       <PageHeader
         eyebrow="Workspace"
         title={title}
-        description="This area is part of the Ezitech CRM workspace."
+        description="This area is part of the Ezitech Workflow workspace."
         action={<Badge tone="primary">Coming soon</Badge>}
       />
       <div className="rounded-card border border-border bg-white card-shadow">

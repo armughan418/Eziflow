@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Ezitech Enterprise CRM",
+    "name": "Ezitech Workflow",
     "description": "Authentication and organization-scoped CRM workflow requests. Complete login MFA first; Postman retains the HTTP-only auth cookie.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },

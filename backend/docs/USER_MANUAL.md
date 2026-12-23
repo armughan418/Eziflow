@@ -1,7 +1,7 @@
 # User manual
 
 1. An administrator creates the first organization account with the bootstrap script, then signs in and completes email OTP verification.
-2. Use the sidebar modules to create leads, customers, opportunities, quotations, contracts, projects, tickets, and communications. List pages support search, status filtering, and pagination.
+2. To explore sample records locally, follow the "Demo data for local testing" steps in the root README. Demo records are marked `[DEMO]`; then use the sidebar modules to inspect leads, customers, opportunities, quotations, contracts, projects, tickets, and communications. List pages support search, status filtering, and pagination.
 3. Lead actions support assignment, qualification/disqualification, follow-up scheduling, and conversion. Conversion copies customer information and prevents duplicate source-lead records.
 4. Quotations can be built with line items, reviewed by an authorized manager, exported to PDF, emailed, and accepted. Acceptance enables contract creation.
 5. Won deals can be handed over to an existing project manager and team. Milestones determine project progress.

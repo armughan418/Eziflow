@@ -32,6 +32,7 @@ test("email service embeds the logo for account and customer CRM emails", async 
     assert.match(message.html, /src="cid:ezitech-logo"/);
     assert.equal(message.attachments[0].cid, "ezitech-logo");
     assert.equal(message.attachments[0].contentType, "image/jpeg");
+    assert.equal(message.attachments[0].contentDisposition, "inline");
     assert.ok(fs.existsSync(message.attachments[0].path));
   }
   assert.equal(messages[1].attachments[1].filename, "quotation.pdf");

@@ -213,11 +213,11 @@ export function DashboardLayout() {
     return (
       <>
         <div className={`flex h-[72px] shrink-0 items-center justify-between border-b border-border px-4 ${isDesktopCollapsed ? "lg:justify-center lg:px-2" : ""}`}>
-          <Link to="/dashboard" aria-label="Ezitech CRM dashboard" className={`flex min-w-0 items-center gap-3 ${isDesktopCollapsed ? "lg:justify-center" : ""}`} onClick={() => setMobileOpen(false)}>
-            <img src="/images/logo.jpg" alt="Ezitech logo" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+          <Link to="/dashboard" aria-label="Ezitech Workflow dashboard" className={`flex min-w-0 items-center gap-3 ${isDesktopCollapsed ? "lg:justify-center" : ""}`} onClick={() => setMobileOpen(false)}>
+            <img src="/images/logo.jpg" alt="Ezitech Workflow logo" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
             <span className={`min-w-0 ${isDesktopCollapsed ? "lg:hidden" : ""}`}>
-              <span className="block truncate font-heading text-sm font-bold text-heading">Ezitech CRM</span>
-              <span className="mt-0.5 block truncate text-[11px] text-secondary">Enterprise workspace</span>
+              <span className="block truncate font-heading text-sm font-bold text-heading">Ezitech Workflow</span>
+              <span className="mt-0.5 block truncate text-[11px] text-secondary">Workflow workspace</span>
             </span>
           </Link>
           <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="rounded-lg p-2 text-secondary hover:bg-slate-100 lg:hidden">
@@ -239,7 +239,7 @@ export function DashboardLayout() {
           ))}
         </nav>
         <div className={`border-t border-border px-4 py-4 text-[11px] text-secondary ${isDesktopCollapsed ? "lg:hidden" : ""}`}>
-          <span className="font-semibold text-heading">Ezitech Enterprise</span>
+          <span className="font-semibold text-heading">Ezitech Workflow</span>
           <span className="mt-0.5 block">Secure organization workspace</span>
         </div>
       </>
@@ -268,7 +268,7 @@ export function DashboardLayout() {
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-heading text-base font-bold text-heading">{title}</h1>
-            <p className="hidden text-[11px] text-secondary sm:block">Ezitech Enterprise CRM</p>
+            <p className="hidden text-[11px] text-secondary sm:block">Ezitech Workflow</p>
           </div>
           <div className="relative w-28 shrink-0 sm:w-40 xl:w-56 2xl:w-64">
             <label className="relative block">

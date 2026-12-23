@@ -22,7 +22,8 @@ test("all account and security emails use the Ezitech branded layout and inline 
   for (const html of samples) {
     assert.match(html, /src="cid:ezitech-logo"/);
     assert.match(html, /EZITECH/);
-    assert.match(html, /ENTERPRISE CRM/);
+    assert.match(html, /WORKFLOW/);
+    assert.match(html, /Ezitech Workflow/);
     assert.match(html, /#246BE0/);
     assert.match(html, /viewport/);
   }

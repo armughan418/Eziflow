@@ -1,6 +1,6 @@
-# Ezitech Enterprise CRM
+# Ezitech Workflow
 
-Ezitech Enterprise CRM is a JavaScript/JSX React application backed by Express and MongoDB. Authentication uses HTTP-only JWT cookies, email OTP MFA, CSRF checks, organization-scoped records, and role-based permissions. The UI continues to use the existing Context API and React Query; TypeScript and Redux Toolkit were not introduced.
+Ezitech Workflow is a JavaScript/JSX React application backed by Express and MongoDB. Authentication uses HTTP-only JWT cookies, email OTP MFA, CSRF checks, organization-scoped records, and role-based permissions. The UI continues to use the existing Context API and React Query; TypeScript and Redux Toolkit were not introduced.
 
 ## Local development
 
@@ -26,6 +26,24 @@ Prerequisites: Node.js 22+, npm, and MongoDB.
    ```
 
 The API defaults to `http://localhost:5000`; Vite defaults to `http://localhost:5173`. The login flow requires reachable SMTP credentials to deliver the MFA code.
+
+## Demo data for local testing
+
+After creating the first administrator, run this from `backend` in PowerShell to add sample records to the organization selected by `ADMIN_EMAIL`:
+
+```powershell
+$env:SEED_DEMO_DATA = "true"
+npm run seed:demo
+Remove-Item Env:SEED_DEMO_DATA
+```
+
+The seeder refuses to run in production, requires the explicit confirmation above, is safe to run repeatedly, and does not overwrite existing records or create extra login accounts. Sample leads, customers, deals, quotations, contracts, projects, tickets, communications, payments, activity, and a notification are marked `[DEMO]` in the UI. Sign in with the admin account already configured for the organization.
+
+For the local Docker Compose stack, run this from the repository root after bootstrapping its admin:
+
+```powershell
+docker compose run --rm -e NODE_ENV=development -e SEED_DEMO_DATA=true backend npm run seed:demo
+```
 
 ## CRM capabilities and limitations
 

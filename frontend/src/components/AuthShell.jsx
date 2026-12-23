@@ -3,12 +3,12 @@ function BrandLockup({ compact = false }) {
     <div className="flex items-center gap-3">
       <img
         src="/images/logo.jpg"
-        alt="Ezitech logo"
+        alt="Ezitech Workflow logo"
         className={`${compact ? "h-10 w-10" : "h-12 w-12"} rounded-lg object-cover ring-1 ring-white/25`}
       />
       <div>
         <p className="font-heading text-base font-bold tracking-tight text-white">Ezitech</p>
-        <p className="text-xs text-white/75">Enterprise CRM</p>
+        <p className="text-xs text-white/75">Workflow</p>
       </div>
     </div>
   );
@@ -83,7 +83,7 @@ export function AuthLayout({ title, description, children }) {
           </div>
           {children}
           <p className="mt-8 text-center text-xs text-secondary">
-            Protected access for your Ezitech organization
+            Protected access for your Ezitech Workflow organization
           </p>
         </div>
       </section>

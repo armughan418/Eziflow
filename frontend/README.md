@@ -1,4 +1,4 @@
-# Ezitech Enterprise CRM frontend
+# Ezitech Workflow frontend
 
 The frontend is a React JavaScript/JSX application built with Vite, Tailwind CSS v4, React Router, Context API authentication, React Query, and Recharts.
 

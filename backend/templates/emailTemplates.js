@@ -33,11 +33,11 @@ function emailLayout(title, content, preview = title) {
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                   <tr>
                     <td style="padding-right:14px">
-                      <img src="cid:${LOGO_CID}" width="54" height="54" alt="Ezitech" style="display:block;width:54px;height:54px;border:0;border-radius:8px">
+                      <img src="cid:${LOGO_CID}" width="54" height="54" alt="Ezitech Workflow" style="display:block;width:54px;height:54px;border:0;border-radius:8px">
                     </td>
                     <td style="color:#ffffff">
                       <div style="font-size:18px;font-weight:700;letter-spacing:1px">EZITECH</div>
-                      <div style="padding-top:4px;font-size:11px;letter-spacing:1.6px">ENTERPRISE CRM</div>
+                      <div style="padding-top:4px;font-size:11px;letter-spacing:1.6px">WORKFLOW</div>
                     </td>
                   </tr>
                 </table>
@@ -51,12 +51,12 @@ function emailLayout(title, content, preview = title) {
             </tr>
             <tr>
               <td style="padding:18px 30px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;line-height:1.6">
-                <p style="margin:0 0 6px">This is an automated message from Ezitech Enterprise CRM.</p>
+                <p style="margin:0 0 6px">This is an automated message from Ezitech Workflow.</p>
                 <p style="margin:0">If you did not request this, contact your organization administrator. Please do not reply to this email.</p>
               </td>
             </tr>
           </table>
-          <p style="margin:16px 0 0;color:#94a3b8;font-size:11px">© Ezitech Enterprise CRM</p>
+          <p style="margin:16px 0 0;color:#94a3b8;font-size:11px">© Ezitech Workflow</p>
         </td>
       </tr>
     </table>
@@ -83,12 +83,12 @@ function messageTemplate(title, body, actionUrl, actionLabel) {
 }
 
 function otp(code) {
-  const content = `<p style="margin:0;font-size:15px;line-height:1.7;color:#475569">Use this one-time code to finish signing in to your Ezitech CRM account.</p>
+  const content = `<p style="margin:0;font-size:15px;line-height:1.7;color:#475569">Use this one-time code to finish signing in to your Ezitech Workflow account.</p>
     <div style="margin:24px 0;padding:18px;text-align:center;background:#eff6ff;border:1px solid #dbeafe;border-radius:8px">
       <span style="font-size:30px;font-weight:700;letter-spacing:8px;color:${BRAND_BLUE}">${escapeHtml(code)}</span>
     </div>
     <p style="margin:0;font-size:14px;line-height:1.7;color:#475569">This code expires in 5 minutes. Never share it with anyone, including someone claiming to be from Ezitech.</p>`;
-  return emailLayout("Your sign-in verification code", content, "Your secure Ezitech CRM sign-in code.");
+  return emailLayout("Your sign-in verification code", content, "Your secure Ezitech Workflow sign-in code.");
 }
 
 function crmMessage(subject, message) {
@@ -98,7 +98,7 @@ function crmMessage(subject, message) {
 
 module.exports = {
   LOGO_CID,
-  invitation: (name, url) => messageTemplate("You are invited to Ezitech CRM", `Hello ${name}, accept your employee invitation to set up your account.`, url, "Accept invitation"),
+  invitation: (name, url) => messageTemplate("You are invited to Ezitech Workflow", `Hello ${name}, accept your employee invitation to set up your account.`, url, "Accept invitation"),
   verification: (name, url) => messageTemplate("Verify your email address", `Hello ${name}, verify your email address to activate your CRM account.`, url, "Verify email"),
   otp,
   passwordReset: (url) => messageTemplate("Reset your password", "Use the secure link below to choose a new password. The link expires in 15 minutes.", url, "Reset password"),

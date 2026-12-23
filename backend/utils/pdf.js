@@ -2,7 +2,7 @@ const PDFDocument = require("pdfkit");
 
 function createPdfBuffer(render) {
   return new Promise((resolve, reject) => {
-    const document = new PDFDocument({ size: "A4", margin: 52, info: { Creator: "Ezitech Enterprise CRM" } });
+    const document = new PDFDocument({ size: "A4", margin: 52, info: { Creator: "Ezitech Workflow" } });
     const chunks = [];
     document.on("data", (chunk) => chunks.push(chunk));
     document.on("end", () => resolve(Buffer.concat(chunks)));
@@ -17,7 +17,7 @@ function createPdfBuffer(render) {
 }
 
 function addBrandHeader(document, title, subtitle) {
-  document.fontSize(10).fillColor("#246be0").text("EZITECH", { characterSpacing: 1.5 });
+  document.fontSize(10).fillColor("#246be0").text("EZITECH WORKFLOW", { characterSpacing: 1.5 });
   document.moveDown(0.35);
   document.fontSize(22).fillColor("#172b4d").text(title);
   if (subtitle) document.moveDown(0.2).fontSize(10).fillColor("#64748b").text(subtitle);
