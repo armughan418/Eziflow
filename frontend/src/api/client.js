@@ -1,11 +1,12 @@
 import axios from 'axios'
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1'
+const baseURL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '/api/v1' : 'http://localhost:5000/api/v1')
 
 export const api = axios.create({
   baseURL,
   withCredentials: true,
-  timeout: 15_000,
+  // A sleeping Render free service can take about a minute to wake.
+  timeout: 70_000,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -23,7 +24,7 @@ async function getCsrfToken() {
     csrfRequest = axios
       .get(`${baseURL}/auth/csrf-token`, {
         withCredentials: true,
-        timeout: 15_000,
+        timeout: 70_000,
       })
       .then(({ data }) => {
         csrfToken = data.data.csrfToken
@@ -48,6 +49,12 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const code = error.response?.data?.code
+
+    // The server rejected the request before acting on it, so one retry with a new token is safe.
+    if (code === 'CSRF_INVALID' && error.config && !error.config.csrfRetried) {
+      clearCsrfToken()
+      return api({ ...error.config, csrfRetried: true })
+    }
     const expiredCodes = [
       'UNAUTHENTICATED',
       'TOKEN_EXPIRED',

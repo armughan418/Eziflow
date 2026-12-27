@@ -2,9 +2,43 @@ const nodemailer = require("nodemailer");
 const path = require("node:path");
 const env = require("../config/env");
 const AppError = require("../utils/appError");
+const logger = require("../utils/logger");
 const templates = require("../templates/emailTemplates");
 
 let transporter;
+
+// Render's free plan blocks SMTP ports, so production sends over Brevo's HTTPS API.
+async function sendWithBrevo(to, subject, html, attachments) {
+  const sender = env.EMAIL_FROM || env.EMAIL_USER;
+  if (!sender) {
+    throw new AppError(503, "Configure EMAIL_FROM for email delivery", "EMAIL_NOT_CONFIGURED");
+  }
+
+  const files = attachments.map((file) => ({
+    name: file.filename,
+    content: Buffer.from(file.content).toString("base64"),
+  }));
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: { name: "Ezitech Workflow", email: sender },
+      to: [{ email: to }],
+      subject,
+      // The API has no inline (cid) images, so the logo is loaded from the frontend.
+      htmlContent: html.replaceAll(`cid:${templates.LOGO_CID}`, `${env.FRONTEND_URL}/email-logo.jpg`),
+      ...(files.length ? { attachment: files } : {}),
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    logger.error({ status: response.status, providerCode: result.code }, "Email API request failed");
+    throw new AppError(503, "Email could not be sent", "EMAIL_SEND_FAILED");
+  }
+  return { messageId: result.messageId };
+}
 
 function getTransporter() {
   if (!env.EMAIL_USER || !env.EMAIL_PASS) {
@@ -24,6 +58,8 @@ function getTransporter() {
 }
 
 async function send(to, subject, html, attachments = []) {
+  if (env.BREVO_API_KEY) return sendWithBrevo(to, subject, html, attachments);
+
   return getTransporter().sendMail({
     from: env.EMAIL_USER,
     to,

@@ -10,7 +10,7 @@ const csrf = doubleCsrf({
   cookieOptions: {
     httpOnly: true,
     secure: env.COOKIE_SECURE,
-    sameSite: env.COOKIE_SAME_SITE,
+    sameSite: "lax",
     path: "/api/v1",
   },
   getCsrfTokenFromRequest: (req) => req.headers["x-csrf-token"],
