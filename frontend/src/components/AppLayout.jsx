@@ -272,7 +272,7 @@ export function DashboardLayout() {
       {mobileOpen && (
         <button type="button" aria-label="Close navigation drawer" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-slate-950/35 lg:hidden" />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-[270px] shrink-0 flex-col border-r border-white/15 bg-sidebar transition-[width,transform] duration-200 lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full invisible pointer-events-none lg:visible lg:pointer-events-auto"} ${collapsed ? "lg:w-[72px]" : "lg:w-[250px]"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-[270px] shrink-0 flex-col border-r border-white/15 bg-primary transition-[width,transform] duration-200 lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full invisible pointer-events-none lg:visible lg:pointer-events-auto"} ${collapsed ? "lg:w-[72px]" : "lg:w-[250px]"}`}>
         {sidebarContents()}
       </aside>
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
