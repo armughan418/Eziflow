@@ -115,12 +115,12 @@ function SidebarLink({ item, collapsed, onNavigate }) {
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
       aria-label={collapsed ? `${item.label}${item.to.startsWith("/coming-soon/") ? ", coming soon" : ""}` : undefined}
-      className={({ isActive }) => `group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${collapsed ? "lg:justify-center lg:px-0" : ""} ${isActive ? "bg-primary-light font-semibold text-primary" : "font-medium text-slate-600 hover:bg-slate-100 hover:text-heading"}`}
+      className={({ isActive }) => `group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${collapsed ? "lg:justify-center lg:px-0" : ""} ${isActive ? "bg-white font-semibold text-primary" : "font-medium text-white/90 hover:bg-white/15 hover:text-white"}`}
     >
       <Icon size={18} aria-hidden="true" className="shrink-0" />
       <span className={`min-w-0 flex-1 truncate ${collapsed ? "lg:hidden" : ""}`}>{item.label}</span>
       {item.to.startsWith("/coming-soon/") && !collapsed && (
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-500">Soon</span>
+        <span className="rounded bg-white/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/80">Soon</span>
       )}
     </NavLink>
   );
@@ -229,22 +229,22 @@ export function DashboardLayout() {
     const isDesktopCollapsed = collapsed && !mobileOpen;
     return (
       <>
-        <div className={`flex h-[72px] shrink-0 items-center justify-between border-b border-border px-4 ${isDesktopCollapsed ? "lg:justify-center lg:px-2" : ""}`}>
+        <div className={`flex h-[72px] shrink-0 items-center justify-between border-b border-white/20 px-4 ${isDesktopCollapsed ? "lg:justify-center lg:px-2" : ""}`}>
           <Link to="/dashboard" aria-label="Ezitech Workflow dashboard" className={`flex min-w-0 items-center gap-3 ${isDesktopCollapsed ? "lg:justify-center" : ""}`} onClick={() => setMobileOpen(false)}>
             <img src="/images/logo.jpg" alt="Ezitech Workflow logo" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
             <span className={`min-w-0 ${isDesktopCollapsed ? "lg:hidden" : ""}`}>
-              <span className="block truncate font-heading text-sm font-bold text-heading">Ezitech Workflow</span>
-              <span className="mt-0.5 block truncate text-[11px] text-secondary">Workflow workspace</span>
+              <span className="block truncate font-heading text-sm font-bold text-white">Ezitech Workflow</span>
+              <span className="mt-0.5 block truncate text-[11px] text-white/75">Workflow workspace</span>
             </span>
           </Link>
-          <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="rounded-lg p-2 text-secondary hover:bg-slate-100 lg:hidden">
+          <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="rounded-lg p-2 text-white/80 hover:bg-white/15 hover:text-white lg:hidden">
             <X size={19} aria-hidden="true" />
           </button>
         </div>
         <nav aria-label="Main navigation" className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {groups.map((group) => (
             <section key={group.label}>
-              <h2 className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.13em] text-slate-400 ${isDesktopCollapsed ? "lg:sr-only" : ""}`}>
+              <h2 className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.13em] text-white/60 ${isDesktopCollapsed ? "lg:sr-only" : ""}`}>
                 {group.label}
               </h2>
               <div className="space-y-1">
@@ -255,8 +255,8 @@ export function DashboardLayout() {
             </section>
           ))}
         </nav>
-        <div className={`border-t border-border px-4 py-4 text-[11px] text-secondary ${isDesktopCollapsed ? "lg:hidden" : ""}`}>
-          <span className="font-semibold text-heading">Ezitech Workflow</span>
+        <div className={`border-t border-white/20 px-4 py-4 text-[11px] text-white/75 ${isDesktopCollapsed ? "lg:hidden" : ""}`}>
+          <span className="font-semibold text-white">Ezitech Workflow</span>
           <span className="mt-0.5 block">Secure organization workspace</span>
         </div>
       </>
@@ -272,7 +272,7 @@ export function DashboardLayout() {
       {mobileOpen && (
         <button type="button" aria-label="Close navigation drawer" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-slate-950/35 lg:hidden" />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-[270px] shrink-0 flex-col border-r border-border bg-white transition-[width,transform] duration-200 lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full invisible pointer-events-none lg:visible lg:pointer-events-auto"} ${collapsed ? "lg:w-[72px]" : "lg:w-[250px]"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-[270px] shrink-0 flex-col border-r border-white/15 bg-primary transition-[width,transform] duration-200 lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full invisible pointer-events-none lg:visible lg:pointer-events-auto"} ${collapsed ? "lg:w-[72px]" : "lg:w-[250px]"}`}>
         {sidebarContents()}
       </aside>
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
